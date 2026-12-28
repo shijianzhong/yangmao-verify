@@ -11,4 +11,4 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "yangmao-verify-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "86b86565-3158-46cd-9b73-e60241bb19e9"
