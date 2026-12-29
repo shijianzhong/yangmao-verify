@@ -1,5 +1,43 @@
 // 羊毛路子验证站 API — Cloudflare Workers + D1
 import seed from "../seed.json";
+import { esc, jsonLd, leadJsonLd, leadCardsHTML, leadPageHTML, statusLabel, SITE, SITE_DESC } from "./seo.js";
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* 把服务端渲染的福利内容 + JSON-LD 注入首页 HTML，保证爬虫可抓 */
+function injectHome(html, leads, stats, origin = ""){
+  const ld = `<script type="application/ld+json">${jsonLd(leads, origin)}</script>`;
+  const faqLd = `<script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "AI 福利社是什么？",
+        "acceptedAnswer": { "@type": "Answer", "text": "AI 福利社收集免费的 AI 工具、会员、额度和限时福利，由社区投稿并通过投票验证是否可行。" } },
+      { "@type": "Question", "name": "如何判断一条福利是否可信？",
+        "acceptedAnswer": { "@type": "Answer", "text": "每条福利会显示「待验证 / 有人验证可行 / 多人验证可行 / 失效或风险」状态，以及可行、失效、举报的票数。" } },
+      { "@type": "Question", "name": "投稿有什么要求？",
+        "acceptedAnswer": { "@type": "Answer", "text": "投稿需要标题、品类和来源链接。索要密码、验证码、私钥或先交钱的投稿会被自动拦截。" } },
+      { "@type": "Question", "name": "福利的资格和有效期以什么为准？",
+        "acceptedAnswer": { "@type": "Answer", "text": "本站只收集线索，不保证真实。资格、地区、有效期以官方为准。" } }
+    ]
+  })}</script>`;
+  const noscriptBlock = `<noscript><div class="layout" style="display:block">
+    <h1>${SITE} · 免费 AI 福利</h1>
+    <p>${SITE_DESC}</p>
+    <p>共 ${stats.total} 条福利，已验证可行 ${stats.verified} 条，待验证 ${stats.pending} 条。</p>
+    ${leadCardsHTML(leads, 20)}
+  </div></noscript>`;
+  // 在 </head> 前注入 JSON-LD
+  let out = html.replace("</head>", `${ld}${faqLd}</head>`);
+  // 相对 URL 改绝对（canonical / og:url）
+  if (origin){
+    out = out.replace('<link rel="canonical" href="/">', `<link rel="canonical" href="${origin}/">`);
+    out = out.replace('<meta property="og:url" content="/">', `<meta property="og:url" content="${origin}/">`);
+  }
+  // 在 body 末尾注入可抓取内容
+  out = out.replace("</body>", `${noscriptBlock}</body>`);
+  return out;
+}
 
 const CATEGORIES = ["AI会员","云服务","VPS","软件","金融U卡","Crypto","其他"];
 // 防骗拦截：索要密码/验证码/私钥/先交钱
@@ -78,8 +116,59 @@ export default {
   async fetch(req, env){
     const url = new URL(req.url);
     const p = url.pathname;
-    if(!p.startsWith("/api/")) return env.ASSETS.fetch(req);
     const db = env.DB;
+    // ---------- SEO / GEO 路由 ----------
+    if(p === "/robots.txt"){
+      return new Response(
+        `User-agent: *\nAllow: /\nSitemap: ${url.origin}/sitemap.xml\n`,
+        {headers:{ "content-type":"text/plain; charset=utf-8" }});
+    }
+    if(p === "/llms.txt"){
+      const data = await listLeads(db);
+      const lines = [
+        `# ${SITE}`,
+        `> ${SITE_DESC}`,
+        "",
+        "## 数据说明",
+        "- 每条福利由社区投稿，投票验证可行性（可行 / 已失效 / 举报）",
+        "- 资格、地区、有效期以官方为准；索要密码/验证码/私钥或先交钱的投稿会被拦截",
+        `- 当前收录 ${data.leads.length} 条，其中已验证可行 ${data.stats.verified} 条`,
+        "",
+        "## 福利列表",
+        ...data.leads.slice(0, 200).map(l => `- [${l.title}](${url.origin}/lead/${l.id}) — ${statusLabel(l.status)} · ${l.category} · 可行 ${l.feasibleCount}`),
+      ];
+      return new Response(lines.join("\n"), {headers:{ "content-type":"text/plain; charset=utf-8" }});
+    }
+    if(p === "/sitemap.xml"){
+      const data = await listLeads(db);
+      const urls = [{ loc:`${url.origin}/`, lastmod: today() },
+        ...data.leads.map(l => ({ loc:`${url.origin}/lead/${l.id}`, lastmod: (l.lastVerifiedAt || l.createdAt || today()).slice(0,10) }))];
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(u => `  <url><loc>${esc(u.loc)}</loc><lastmod>${u.lastmod}</lastmod></url>`).join("\n")}
+</urlset>`;
+      return new Response(xml, {headers:{ "content-type":"application/xml; charset=utf-8" }});
+    }
+    // 独立详情页（服务端渲染，可被收录）
+    let leadMatch = p.match(/^\/lead\/(\d+)\/?$/);
+    if(leadMatch && req.method === "GET"){
+      const data = await listLeads(db);
+      const lead = data.leads.find(l => l.id === +leadMatch[1]);
+      if(!lead) return new Response("没有找到这条福利", {status:404, headers:{"content-type":"text/html; charset=utf-8"}});
+      return new Response(leadPageHTML(lead, data.leads, url.origin), {
+        headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=60"}});
+    }
+    // 首页：注入服务端渲染的内容到 HTML
+    if((p === "/" || p === "/index.html") && req.method === "GET"){
+      const asset = await env.ASSETS.fetch(req);
+      const html = await asset.text();
+      const data = await listLeads(db);
+      const injected = injectHome(html, data.leads, data.stats, url.origin);
+      return new Response(injected, {
+        headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=30"}});
+    }
+
+    if(!p.startsWith("/api/")) return env.ASSETS.fetch(req);
     try{
       if(p==="/api/leads" && req.method==="GET") return json(await listLeads(db));
 

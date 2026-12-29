@@ -1,224 +1,634 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>羊毛路子验证站</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fafaf8;color:#111}
-button{font:inherit;cursor:pointer;min-height:44px}button:active{transform:scale(.96)}
-header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border-bottom:1px solid #ececea;padding:10px 16px;display:flex;gap:12px;align-items:center}
-header b{font-size:18px}.sp{flex:1}.btn{background:#111;color:#fff;border:0;border-radius:999px;padding:10px 18px}
-.ghost{background:#fff;border:1px solid #ddd;border-radius:999px;padding:10px 16px}
-.hero{background:#111;color:#fff;padding:36px 16px;text-align:center}
-.hero h1{margin:0 0 8px;font-size:clamp(26px,5vw,44px)}.hero p{color:#bbb;margin:0 0 16px}
-.stats{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}.stats b{font-size:24px;display:block}
-.ticker{background:#fff7e6;border-bottom:1px solid #f0e2c0;padding:8px 16px;overflow:hidden;white-space:nowrap;font-size:14px}
-.ticker div{display:inline-block;animation:tick 30s linear infinite}@keyframes tick{to{transform:translateX(-50%)}}
-.warn{max-width:1200px;margin:14px auto 0;padding:10px 16px;background:#fff;border:1px solid #f0d9a8;border-radius:14px;font-size:14px}
-.wrap{max-width:1200px;margin:0 auto;padding:16px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;position:relative;margin:10px 0}
-.chip{border:1px solid #ddd;background:#fff;border-radius:999px;padding:8px 16px;position:relative;z-index:1;transition:color .2s}
-.chip.on{color:#fff;border-color:#111}.chip.on::before{content:"";position:absolute;inset:0;background:#111;border-radius:999px;z-index:-1;animation:pop .25s}
-@keyframes pop{from{transform:scale(.8);opacity:.4}}
-input,select,textarea{font:inherit;padding:11px 14px;border:1px solid #ddd;border-radius:12px;width:100%}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
-.card{background:#fff;border:1px solid #ececea;border-radius:20px;overflow:hidden;position:relative;transition:transform .2s,box-shadow .2s;animation:rise .4s both}
-.card:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(0,0,0,.08)}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}}
-.cover{height:130px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px;text-align:center;padding:14px;position:relative;cursor:pointer;perspective:600px}
-.cover .back{position:absolute;inset:0;background:#222;color:#eee;font-size:13px;font-weight:400;text-align:left;padding:14px;overflow:auto;transform:rotateY(90deg);transition:transform .35s}
-.card.flipped .back{transform:none}
-.tear{border-top:2px dashed #e5e5e0;position:relative}.tear::before,.tear::after{content:"";position:absolute;top:-9px;width:16px;height:16px;background:#fafaf8;border-radius:50%}
-.tear::before{left:-8px}.tear::after{right:-8px}
-.body{padding:14px}.body h3{margin:0 0 6px;font-size:16px}.meta{color:#888;font-size:13px;line-height:1.6}
-.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
-.b-pending{background:#eee;color:#666}.b-some{background:#e3f6e8;color:#137333}.b-verified{background:#137333;color:#fff}.b-risk{background:#fde8e8;color:#b3261e}
-.tag{background:#fff3d6;color:#8a5a00}.cd{background:#fff;color:#b3261e;border:1px solid #f3c2c2}
-.cd.soon{animation:breath 1.2s infinite alternate}@keyframes breath{from{opacity:.6}to{opacity:1;transform:scale(1.06)}}
-.votes{display:flex;gap:8px;margin-top:12px}.votes button{flex:1;border-radius:12px;border:1px solid #ddd;background:#fff;font-weight:700}
-.votes .ok{color:#137333}.votes .no{color:#888}.votes .rk{color:#b3261e}
-.ring{position:absolute;top:10px;right:10px;width:44px;height:44px}
-.stamp{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%) rotate(-12deg) scale(3);opacity:0;border:4px solid;border-radius:10px;padding:4px 16px;font-size:26px;font-weight:900;pointer-events:none;z-index:5;background:rgba(255,255,255,.75)}
-.stamp.go{animation:stamp .5s forwards}@keyframes stamp{to{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}
-.drawer{position:fixed;inset:0;z-index:50;display:none}.drawer.open{display:block}
-.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
-.panel{position:absolute;right:0;top:0;bottom:0;width:min(480px,100%);background:#fff;overflow:auto;padding:20px;animation:slide .3s}
-@keyframes slide{from{transform:translateX(60px);opacity:0}}
-@media(max-width:640px){.panel{top:auto;left:0;width:100%;max-height:88vh;border-radius:22px 22px 0 0;animation:up .3s}}
-@keyframes up{from{transform:translateY(60px);opacity:0}}
-.step{display:flex;gap:10px;padding:10px;border:1px solid #eee;border-radius:12px;margin:8px 0;align-items:flex-start}
-.step.done{color:#999;text-decoration:line-through}.bar{height:8px;background:#eee;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#137333;transition:width .3s}
-.modal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-start;justify-content:center;background:rgba(0,0,0,.45);padding:8vh 14px}
-.modal.open{display:flex}.box{background:#fff;border-radius:20px;padding:20px;width:min(640px,100%);max-height:84vh;overflow:auto;animation:rise .25s}
-mark{background:#ffe58a}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 20px;border-radius:999px;z-index:80;display:none}
-.skel{height:260px;border-radius:20px;background:linear-gradient(100deg,#eee 40%,#f7f7f7 50%,#eee 60%);background-size:200%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200%}}
-.empty{text-align:center;padding:50px;color:#888}.empty .t{font-size:44px;animation:float 2s infinite alternate;display:inline-block}@keyframes float{to{transform:translateY(-10px) rotate(-6deg)}}
-.flash{outline:3px solid #4a90d9;outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
-<header><b>🧶 羊毛路子验证站</b><span class="sp"></span>
-<button class="ghost" onclick="openSearch()">🔍 搜索 ⌘K</button>
-<button class="btn" onclick="openForm()">＋ 投稿路子</button></header>
-<section class="hero"><h1>免费羊毛，先验证再上车</h1>
-<p>路子随便投，可行不可行大家说了算——验证过的人越多，后来人越省心。</p>
-<div class="stats" id="stats"></div></section>
-<div class="ticker"><div id="ticker">暂无验证动态，来做第一个验证的人 👉 点任意卡片下方的「我试了，可行」</div></div>
-<div class="wrap"><div class="warn">⚠️ 只收集线索不保证真实，资格/地区/有效期以官方为准。要密码、验证码、私钥或先交钱的，一律别给——这类投稿会被自动拦截。</div>
-<div class="chips" id="cats"></div><div class="chips" id="stats2"></div>
-<div style="display:flex;gap:10px;flex-wrap:wrap"><input id="q" placeholder="搜品牌、活动、关键词…" style="flex:2;min-width:200px">
-<select id="sort" style="flex:1;min-width:150px"><option value="new">最新投稿</option><option value="votes">验证人数最多</option><option value="deadline">截止最近</option></select></div>
-<p class="meta" id="count"></p><div class="grid" id="grid"></div><div id="empty"></div></div>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI 福利社 · 免费 AI 福利社区验证站</title>
+  <meta name="description" content="收集免费 AI 工具、会员、额度与限时福利，社区投票验证是否可行。看清条件与风险再上车。">
+  <link rel="canonical" href="/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI 福利社 · 免费 AI 福利社区验证站">
+  <meta property="og:description" content="收集免费 AI 工具、会员、额度与限时福利，社区投票验证是否可行。">
+  <meta property="og:url" content="/">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="/brand/bloub-dark.png">
+  <link rel="stylesheet" href="/pc-optimized.css">
+</head>
+<body>
 
-<div class="drawer" id="drawer"><div class="scrim" onclick="closeDrawer()"></div><div class="panel" id="panel"></div></div>
-<div class="modal" id="searchModal"><div class="box">
-<input id="sq" placeholder="搜路子…（↑↓ 选择，回车打开，esc 关闭）"><div id="sres" style="margin-top:12px"></div></div></div>
-<div class="modal" id="formModal"><div class="box"><h2>投稿一条免费路子</h2>
-<p class="meta">提交即上墙标「待验证」。索要密码/验证码/私钥/先交钱的会被拦截。</p>
-<form id="form">
-<label>标题*<input name="title" required placeholder="如：XX 学生免费 1 年"></label>
-<label>品类*<select name="category"><option>AI会员</option><option>云服务</option><option>VPS</option><option>软件</option><option>金融U卡</option><option>Crypto</option><option>其他</option></select></label>
-<label>来源链接*<input name="sourceUrl" required placeholder="https://…"></label>
-<label>免费内容<input name="freeContent" placeholder="免费什么、多久"></label>
-<label>资格条件<input name="eligibility" placeholder="学生/地区/新用户/是否绑卡"></label>
-<label>截止时间<input name="deadline" placeholder="如 2026-12-31，未知留空"></label>
-<label>步骤<textarea name="steps" rows="3" placeholder="1. …；2. …；3. 回本站反馈"></textarea></label>
-<label>备注<textarea name="notes" rows="2"></textarea></label>
-<label>你的昵称<input name="submitter" placeholder="匿名"></label>
-<p class="meta" id="ferr" style="color:#b3261e"></p>
-<button class="btn" style="width:100%">提交上墙</button>
-<button type="button" class="ghost" style="width:100%;margin-top:8px" onclick="closeForm()">取消</button>
-</form></div></div>
-<div class="toast" id="toast"></div>
-<script>
-const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const voter=localStorage.getItem("voter")||(()=>{const v="v"+Math.random().toString(36).slice(2,10);localStorage.setItem("voter",v);return v})();
-let leads=[],cat="全部",st="全部";
-const CATS=["全部","AI会员","云服务","VPS","软件","金融U卡","Crypto","其他"];
-const STS=[["全部","全部"],["verified","多人验证可行"],["some","有人验证可行"],["pending","待验证"],["risk","失效/风险"],["soon","即将截止"],["nocard","零门槛免绑卡"]];
-const COLORS=["#137333","#1a56db","#9333ea","#ea580c","#0e7490","#be185d","#334155","#b45309"];
-const color=l=>COLORS[[...l.title].reduce((a,c)=>a+c.charCodeAt(0),0)%COLORS.length];
-const badge=l=>({pending:'<span class="badge b-pending">待验证</span>',some:'<span class="badge b-some">有人验证可行</span>',verified:'<span class="badge b-verified">多人验证可行 ✓</span>',risk:'<span class="badge b-risk">失效/风险</span>'}[l.status]);
-function daysLeft(l){const m=String(l.deadline||"").match(/(\d{4})-(\d{2})-(\d{2})/);if(!m)return null;return Math.ceil((new Date(m[0])-Date.now())/864e5)}
-function ring(l){const t=l.feasibleCount+l.invalidCount+l.riskCount,p=t?l.feasibleCount/t:0;
- return `<svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="rgba(255,255,255,.85)"/><circle cx="22" cy="22" r="16" fill="none" stroke="#ddd" stroke-width="4" ${t?"":'stroke-dasharray="4 4"'}/><circle cx="22" cy="22" r="16" fill="none" stroke="#137333" stroke-width="4" stroke-linecap="round" stroke-dasharray="${p*100.5} 100.5" transform="rotate(-90 22 22)" style="transition:stroke-dasharray .6s"/><text x="22" y="26" text-anchor="middle" font-size="11" font-weight="700">${l.feasibleCount}✓</text></svg>`}
-function toast(msg){const t=$("#toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2600)}
-async function load(){
- $("#grid").innerHTML='<div class="skel"></div>'.repeat(6);
- const r=await fetch("/api/leads").then(r=>r.json());
- if(!r.leads?.length){await fetch("/api/seed",{method:"POST"});return load()}
- leads=r.leads;
- $("#stats").innerHTML=[["路子总数",r.stats.total],["已验证可行",r.stats.verified],["待验证",r.stats.pending],["失效/风险",r.stats.risk]]
-  .map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join("");
- const acts=leads.flatMap(l=>l.comments.map(c=>`${esc(c.nickname)} 验证了「${esc(l.title)}」${esc(c.result||"")}`));
- if(acts.length)$("#ticker").textContent=("🔥 "+acts.join("　·　")+"　·　").repeat(2);
- render();
-}
-function filtered(){
- let a=leads.filter(l=>(cat==="全部"||l.category===cat));
- if(st==="soon")a=a.filter(l=>{const d=daysLeft(l);return d!==null&&d<=7&&d>=0});
- else if(st==="nocard")a=a.filter(l=>!l.needsCard);
- else if(st!=="全部")a=a.filter(l=>l.status===st);
- const q=$("#q").value.trim().toLowerCase();
- if(q)a=a.filter(l=>(l.title+l.freeContent+l.category+l.eligibility).toLowerCase().includes(q));
- const s=$("#sort").value;
- if(s==="votes")a.sort((x,y)=>(y.feasibleCount+y.invalidCount)-(x.feasibleCount+x.invalidCount));
- if(s==="deadline")a.sort((x,y)=>(daysLeft(x)??9999)-(daysLeft(y)??9999));
- return a;
-}
-function render(){
- $("#cats").innerHTML=CATS.map(c=>`<button class="chip ${c===cat?"on":""}" onclick="cat='${c}';render()">${c} ${c==="全部"?leads.length:leads.filter(l=>l.category===c).length}</button>`).join("");
- $("#stats2").innerHTML=STS.map(([k,v])=>`<button class="chip ${k===st?"on":""}" onclick="st='${k}';render()">${v}</button>`).join("");
- const a=filtered();$("#count").textContent=`共 ${a.length} 条`;
- $("#empty").innerHTML=a.length?"":'<div class="empty"><span class="t">🎟️</span><p>没有符合的路子</p><button class="ghost" onclick="cat=st=\'全部\';document.querySelector(\'#q\').value=\'\';render()">清除筛选</button> <button class="btn" onclick="openForm()">去投稿</button></div>';
- $("#grid").innerHTML=a.map((l,i)=>{const d=daysLeft(l);return `
- <article class="card" id="card-${l.id}" style="animation-delay:${i*40}ms">
-  <div class="stamp" id="stamp-${l.id}"></div>
-  <div class="cover" style="background:linear-gradient(135deg,${color(l)},#111)" onclick="this.closest('.card').classList.toggle('flipped')" title="点我翻面看步骤">
-   <span>${esc(l.title.split(" ")[0])}<br><small style="font-size:12px;letter-spacing:2px">FREE · ${esc(l.category)}</small></span>${ring(l)}
-   <div class="back"><b>步骤预览</b><br>${esc(l.steps||"暂无步骤，点详情补充")}<br><br>👆 再点翻回</div>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/" aria-label="AI 福利社">
+      <canvas class="brand-logo" id="bloubLogo" width="52" height="52" data-size="26" aria-hidden="true"></canvas>
+      <span>AI 福利社</span>
+    </a>
+    <div class="top-search">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="搜索 AI 工具、会员、额度、资格条件…" aria-label="搜索福利" autocomplete="off">
+      <kbd>⌘K</kbd>
+    </div>
+    <div class="top-actions">
+      <button class="btn" onclick="openForm()">＋ 投稿福利</button>
+    </div>
   </div>
-  <div class="tear"></div><div class="body">
-   <h3>${esc(l.title)}</h3>
-   <div>${badge(l)} ${l.needsCard?'<span class="badge tag">绑卡注意自动续费</span>':""}
-   ${d!==null&&d>=0?`<span class="badge cd ${d<=3?"soon":""}">⏳ 还剩 ${d} 天</span>`:""}</div>
-   <p class="meta">${esc(l.freeContent)}<br>资格：${esc(l.eligibility||"待补充")}<br>
-   ✅ ${l.feasibleCount} 人说可行 · ❌ ${l.invalidCount} 人说失效 · ⚠️ ${l.riskCount} 人举报
-   ${l.lastVerifiedAt?`<br>最近验证 ${esc(l.lastVerifiedAt)}`:""}</p>
-   <div class="votes">
-    <button class="ok" onclick="vote(${l.id},'feasible')">我试了，可行 ✓</button>
-    <button class="no" onclick="vote(${l.id},'invalid')">已失效/不行</button>
-    <button class="rk" onclick="vote(${l.id},'risk')">举报骗局</button>
-   </div>
-   <button class="ghost" style="width:100%;margin-top:8px" onclick="openDetail(${l.id})">查看步骤与留言 →</button>
-  </div></article>`}).join("");
+</header>
+
+<div class="layout">
+  <!-- 左侧筛选 -->
+  <aside class="side">
+    <div class="side-card">
+      <p class="side-title">验证状态</p>
+      <div class="side-list" id="statusList"></div>
+    </div>
+    <div class="side-card">
+      <p class="side-title">品类</p>
+      <div class="side-list" id="catList"></div>
+    </div>
+    <div class="side-card">
+      <p class="side-title">安全提示</p>
+      <p class="side-note">只收集线索，<b>不保证真实</b>。资格 / 地区 / 有效期以官方为准。<br><br>索要<b>密码、验证码、私钥</b>或<b>先交钱</b>的投稿会被自动拦截，遇到请直接举报。</p>
+    </div>
+  </aside>
+
+  <!-- 右侧主内容 -->
+  <main>
+    <div class="stat-row" id="stats"></div>
+    <div class="toolbar">
+      <div class="chip-row" id="quickChips"></div>
+      <span class="tool-sep"></span>
+      <select id="sort" aria-label="排序方式">
+        <option value="new">最新投稿</option>
+        <option value="votes">验证人数最多</option>
+        <option value="deadline">截止最近</option>
+      </select>
+    </div>
+    <div class="list-meta">
+      <span id="count" aria-live="polite">加载中…</span>
+      <span id="activeFilter"></span>
+    </div>
+    <div class="list" id="list"></div>
+    <div id="empty"></div>
+
+    <section class="faq" aria-label="常见问题">
+      <h2>关于 AI 福利社</h2>
+      <details open><summary>AI 福利社是什么？</summary>
+        <p>收集免费的 AI 工具、会员、额度和限时福利，由社区投稿并通过投票验证是否可行。</p></details>
+      <details><summary>如何判断一条福利是否可信？</summary>
+        <p>每条福利显示「待验证 / 有人验证可行 / 多人验证可行 / 失效或风险」状态，以及可行、失效、举报的票数。</p></details>
+      <details><summary>投稿有什么要求？</summary>
+        <p>需要标题、品类和来源链接。索要密码、验证码、私钥或先交钱的投稿会被自动拦截。</p></details>
+      <details><summary>福利的资格和有效期以什么为准？</summary>
+        <p>本站只收集线索，不保证真实。资格、地区、有效期以官方为准。</p></details>
+    </section>
+  </main>
+</div>
+
+<!-- 详情抽屉 -->
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="福利详情">
+  <div class="scrim" onclick="closeDrawer()"></div>
+  <div class="panel" id="panel"></div>
+</div>
+
+<!-- 投稿弹窗 -->
+<div class="modal" id="formModal" role="dialog" aria-modal="true" aria-label="投稿福利">
+  <div class="box">
+    <div class="box-head">
+      <h2>投稿一条免费 AI 福利</h2>
+      <button class="icon-btn" onclick="closeForm()" aria-label="关闭">✕</button>
+    </div>
+    <div class="box-body">
+      <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted)">提交即上墙，标记「待验证」。索要密码 / 验证码 / 私钥 / 先交钱的会被拦截。</p>
+      <form id="form">
+        <div class="form-grid">
+          <div class="field full"><label>标题 <span class="req">*</span></label><input name="title" required placeholder="如：XX 学生免费 1 年"></div>
+          <div class="field"><label>品类 <span class="req">*</span></label>
+            <select name="category"><option>AI会员</option><option>云服务</option><option>VPS</option><option>软件</option><option>金融U卡</option><option>Crypto</option><option>其他</option></select>
+          </div>
+          <div class="field"><label>来源链接 <span class="req">*</span></label><input name="sourceUrl" type="url" required placeholder="https://…"></div>
+          <div class="field"><label>免费内容</label><input name="freeContent" placeholder="免费什么、多久"></div>
+          <div class="field"><label>资格条件</label><input name="eligibility" placeholder="学生 / 地区 / 新用户 / 是否绑卡"></div>
+          <div class="field"><label>截止时间</label><input name="deadline" placeholder="如 2026-12-31，未知留空"></div>
+          <div class="field"><label>你的昵称</label><input name="submitter" placeholder="匿名"></div>
+          <div class="field full"><label>步骤</label><textarea name="steps" rows="3" placeholder="1. …；2. …；3. 回本站反馈"></textarea></div>
+          <div class="field full"><label>备注</label><textarea name="notes" rows="2" placeholder="注意事项、坑点等"></textarea></div>
+        </div>
+        <p class="form-err" id="ferr"></p>
+        <div class="form-foot">
+          <button type="button" class="btn ghost" onclick="closeForm()">取消</button>
+          <button type="submit" class="btn">提交上墙</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 搜索弹窗 -->
+<div class="modal" id="searchModal" role="dialog" aria-modal="true" aria-label="搜索">
+  <div class="box">
+    <div class="box-head">
+      <h2>快速找到一条福利</h2>
+      <button class="icon-btn" onclick="closeSearch()" aria-label="关闭">✕</button>
+    </div>
+    <div class="box-body search-box">
+      <input id="sq" placeholder="输入关键词…（↑↓ 选择，回车打开，Esc 关闭）" autocomplete="off">
+      <div id="sres" style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-deck" id="toastDeck" aria-live="polite"><div class="toast-stack" id="toastStack"></div></div>
+
+<script type="module">
+/* 顶栏 Bloub 动态头像（plush 毛绒材质 + 眼睛跟随鼠标） */
+(async () => {
+  const canvas = document.getElementById("bloubLogo");
+  if (!canvas) return;
+  try {
+    const { mountAvatar } = await import("/vendor/bloub/player/index.js");
+    mountAvatar(canvas, {
+      shape: "ghost",
+      material: "plush",
+      expression: "natural",
+      state: "idle",
+      color: "ink",
+      size: 26,
+      theme: "light",
+      follow: true,
+      onRenderStatus: (status) => {
+        // WebGL 不可用时回退到静态 logo
+        if (status === "unavailable") {
+          const img = new Image();
+          img.src = "/brand/bloub-dark.png";
+          img.alt = "AI 福利社";
+          img.className = "brand-logo";
+          canvas.replaceWith(img);
+        }
+      }
+    });
+  } catch (err) {
+    // 任何加载失败都降级为静态图
+    const img = new Image();
+    img.src = "/brand/bloub-dark.png";
+    img.alt = "AI 福利社";
+    img.className = "brand-logo";
+    canvas.replaceWith(img);
+  }
+})();
+</script>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const voter = localStorage.getItem("voter") || (() => { const v = "v" + Math.random().toString(36).slice(2, 10); localStorage.setItem("voter", v); return v; })();
+
+let leads = [], cat = "全部", st = "全部";
+const cdSeen = {};
+const CATS = ["全部", "AI会员", "云服务", "VPS", "软件", "金融U卡", "Crypto", "其他"];
+const STS = [["全部","全部"],["verified","多人验证可行"],["some","有人验证可行"],["pending","待验证"],["risk","失效/风险"],["soon","7 天内截止"],["nocard","免绑卡"]];
+
+const BADGE = {
+  pending: '<span class="badge b-pending">待验证</span>',
+  some: '<span class="badge b-some">有人验证可行</span>',
+  verified: '<span class="badge b-verified">多人验证可行 ✓</span>',
+  risk: '<span class="badge b-risk">失效 / 风险</span>'
+};
+const badge = l => BADGE[l.status];
+
+function daysLeft(l){
+  const m = String(l.deadline || "").match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  return Math.ceil((new Date(m[0]) - Date.now()) / 864e5);
 }
-async function vote(id,kind){
- const stEl=$("#stamp-"+id);
- const conf={feasible:["可行 ✓","#137333"],invalid:["已失效","#888"],risk:["⚠ 风险","#b3261e"]}[kind];
- stEl.textContent=conf[0];stEl.style.color=conf[1];stEl.style.borderColor=conf[1];
- stEl.classList.remove("go");void stEl.offsetWidth;stEl.classList.add("go");
- await fetch(`/api/leads/${id}/vote`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({kind,voter})});
- toast("已记录，感谢验证 🙏");setTimeout(load,650);
+/* 通知托盘：最多显示 3 条，层叠排列，带景深与弹性进出 */
+const toastMax = 3;
+function toast(msg){
+  const stack = $("#toastStack");
+  if (!stack) return;
+  // 移除最旧的，保持最多 3 条
+  while (stack.children.length >= toastMax){
+    const old = stack.firstElementChild;
+    old.classList.add("out");
+    setTimeout(() => old.remove(), 260);
+    stack.removeChild(old);
+  }
+  const item = document.createElement("div");
+  item.className = "toast-item";
+  item.textContent = msg;
+  stack.appendChild(item);
+  // 触发进场
+  requestAnimationFrame(() => requestAnimationFrame(() => item.classList.add("show")));
+  // 重新计算堆叠层级（最新在最前，其余层叠在后方）
+  const items = [...stack.querySelectorAll(".toast-item:not(.out)")];
+  items.forEach((el, i) => {
+    const depth = items.length - 1 - i;
+    el.classList.toggle("depth-1", depth === 1);
+    el.classList.toggle("depth-2", depth >= 2);
+  });
+  // 3.4s 后自动退出
+  item._t = setTimeout(() => {
+    item.classList.remove("show"); item.classList.add("out");
+    setTimeout(() => item.remove(), 260);
+  }, 3400);
 }
+
+/* ---------- 数据加载 ---------- */
+async function load(allowSeed = true){
+  $("#list").innerHTML = '<div class="skel"></div>'.repeat(6);
+  try{
+    const res = await fetch("/api/leads");
+    if (!res.ok) throw new Error("获取列表失败");
+    const r = await res.json();
+    if (!r.leads?.length && allowSeed){
+      const seed = await fetch("/api/seed", {method:"POST"});
+      if (seed.ok) return load(false);
+    }
+    leads = r.leads || [];
+    renderStats(r.stats);
+    render();
+  }catch(err){
+    $("#list").innerHTML = '<div class="empty"><p>暂时无法加载福利，请检查网络后重试。</p><button class="btn ghost" onclick="load()">重新加载</button></div>';
+    toast(err.message || "加载失败");
+  }
+}
+/* 数字滚动计数：参考 drmRoll 曲面（0→~1.055→1.0）的弹簧过冲曲线 */
+function springDrumRoll(u){
+  u = Math.max(0, Math.min(1, u));
+  // 先快后慢 + 轻微过冲
+  const c = 1.70158 * 1.4;
+  return u === 1 ? 1 : 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
+}
+function animateNumber(el, from, to, dur = 520){
+  if (!el) return;
+  const start = performance.now();
+  const delta = to - from;
+  function frame(now){
+    const t = Math.min(1, (now - start) / dur);
+    const v = from + delta * springDrumRoll(t);
+    el.textContent = Math.round(v);
+    if (t < 1) requestAnimationFrame(frame);
+    else el.textContent = to;
+  }
+  requestAnimationFrame(frame);
+}
+const statPrev = {total: null, verified: null, pending: null, risk: null};
+function renderStats(s){
+  const vals = {total: s.total ?? 0, verified: s.verified ?? 0, pending: s.pending ?? 0, risk: s.risk ?? 0};
+  const cards = [
+    ["total", "福利总数"], ["verified", "已验证可行"],
+    ["pending", "待验证"], ["risk", "失效 / 风险"]
+  ];
+  const box = $("#stats");
+  if (!box.dataset.built){
+    box.innerHTML = cards.map(([k, label]) =>
+      `<div class="stat-box ${k}"><b data-stat="${k}">0</b><span>${label}</span></div>`
+    ).join("");
+    box.dataset.built = "1";
+  }
+  cards.forEach(([k]) => {
+    const el = box.querySelector(`[data-stat="${k}"]`);
+    const from = statPrev[k] ?? 0;
+    const to = vals[k];
+    if (statPrev[k] === to){ el.textContent = to; return; }
+    statPrev[k] = to;
+    animateNumber(el, from, to);
+  });
+}
+
+/* ---------- 筛选 ---------- */
+function filtered(){
+  let a = leads.filter(l => cat === "全部" || l.category === cat);
+  if (st === "soon") a = a.filter(l => { const d = daysLeft(l); return d !== null && d <= 7 && d >= 0; });
+  else if (st === "nocard") a = a.filter(l => !l.needsCard);
+  else if (st !== "全部") a = a.filter(l => l.status === st);
+  const q = $("#q").value.trim().toLowerCase();
+  if (q) a = a.filter(l => (l.title + l.freeContent + l.category + l.eligibility).toLowerCase().includes(q));
+  const s = $("#sort").value;
+  if (s === "votes") a.sort((x,y) => (y.feasibleCount+y.invalidCount) - (x.feasibleCount+x.invalidCount));
+  if (s === "deadline") a.sort((x,y) => (daysLeft(x) ?? 9999) - (daysLeft(y) ?? 9999));
+  return a;
+}
+
+function render(){
+  // 侧栏
+  $("#statusList").innerHTML = STS.map(([k,v]) => {
+    const n = statusCount(k);
+    return `<button class="side-item ${k===st?"on":""}" onclick="st='${k}';render()">${v}<span class="n">${n}</span></button>`;
+  }).join("");
+  $("#catList").innerHTML = CATS.map(c => {
+    const n = c === "全部" ? leads.length : leads.filter(l => l.category === c).length;
+    return `<button class="side-item ${c===cat?"on":""}" onclick="cat='${c}';render()">${c}<span class="n">${n}</span></button>`;
+  }).join("");
+
+  // 快捷筛选 chip（与侧栏状态互斥，用于桌面端快速切换）
+  $("#quickChips").innerHTML = STS.filter(([k]) => k !== "全部").map(([k, v]) =>
+    `<button class="chip ${k===st?"on":""}" onclick="st='${k}';render()">${v}</button>`
+  ).join("");
+
+  const a = filtered();
+  $("#count").textContent = `共 ${a.length} 条`;
+  const parts = [];
+  if (cat !== "全部") parts.push(cat);
+  if (st !== "全部") parts.push(STS.find(x => x[0] === st)?.[1] || st);
+  if ($("#q").value.trim()) parts.push(`搜索「${$("#q").value.trim()}」`);
+  $("#activeFilter").innerHTML = parts.length
+    ? `${parts.join(" · ")} <button class="link-btn" onclick="resetFilter()">清除</button>`
+    : "";
+
+  $("#empty").innerHTML = a.length ? "" :
+    '<div class="empty"><p>没有符合的福利</p><button class="btn ghost" onclick="resetFilter()">清除筛选</button> <button class="btn" onclick="openForm()">去投稿</button></div>';
+
+  $("#list").innerHTML = a.map(l => rowHTML(l)).join("");
+
+  // 倒计时徽章：数值变化时触发翻牌
+  document.querySelectorAll(".badge.cd[data-cd]").forEach(el => {
+    const id = el.dataset.cd;
+    const text = el.querySelector(".flip").textContent;
+    if (cdSeen[id] !== undefined && cdSeen[id] !== text){
+      el.classList.remove("changed"); void el.offsetWidth; el.classList.add("changed");
+    }
+    cdSeen[id] = text;
+  });
+}
+
+/* 单行 HTML（render 与局部更新共用） */
+function rowHTML(l){
+  const d = daysLeft(l);
+  const cd = d !== null && d >= 0
+    ? `<span class="badge cd ${d<=3?"soon":""}" data-cd="${l.id}"><span class="flip">${d===0?"今天截止":`还剩 ${d} 天`}</span></span>` : "";
+  const cardTag = l.needsCard ? '<span class="badge tag">绑卡注意续费</span>' : "";
+  return `
+    <article class="row" id="row-${l.id}">
+      <div class="stamp" id="stamp-${l.id}"></div>
+      <div class="row-main">
+        <div class="row-title"><h3><a href="/lead/${l.id}" onclick="event.preventDefault();openDetail(${l.id})">${esc(l.title)}</a></h3>${badge(l)}${cardTag}${cd}</div>
+        <p class="row-desc">${esc(l.freeContent || "免费内容待补充")}${l.eligibility ? ` · 资格：${esc(l.eligibility)}` : ""}</p>
+        <p class="row-sub">
+          <span class="ok">✅ ${l.feasibleCount} 人说可行</span>
+          <span>❌ ${l.invalidCount} 人说失效</span>
+          <span class="rk">⚠️ ${l.riskCount} 人举报</span>
+          ${l.lastVerifiedAt ? `<span>最近验证 ${esc(l.lastVerifiedAt)}</span>` : ""}
+        </p>
+      </div>
+      <div class="row-side">
+        <div class="votes">
+          <button class="ok" onclick="vote(${l.id},'feasible')">可行 ✓</button>
+          <button class="no" onclick="vote(${l.id},'invalid')">已失效</button>
+          <button class="rk" onclick="vote(${l.id},'risk')">举报</button>
+        </div>
+        <button class="link-btn" onclick="openDetail(${l.id})">查看步骤与留言 →</button>
+      </div>
+    </article>`;
+}
+
+/* 局部刷新一行：不重建整个列表，避免闪烁 */
+function updateRow(l){
+  const oldEl = document.getElementById("row-" + l.id);
+  if (!oldEl) return;
+  const tmp = document.createElement("div");
+  tmp.innerHTML = rowHTML(l).trim();
+  const newEl = tmp.firstElementChild;
+  // 保留正在播的印章状态，避免刷新打断
+  oldEl.replaceWith(newEl);
+}
+
+function resetFilter(){
+  cat = "全部"; st = "全部"; $("#q").value = "";
+  render();
+}
+
+/* ---------- 投票 ---------- */
+const VOTE_CONF = {
+  feasible: {text: "可行 ✓", color: "#137333"},
+  invalid:  {text: "已失效", color: "#6b7480"},
+  risk:     {text: "⚠ 举报", color: "#b3261e"}
+};
+async function vote(id, kind){
+  // 列表行里的印章 + 抽屉里的印章（如果开着详情）
+  const stamps = [$("#stamp-" + id), $("#stamp-drawer-" + id)].filter(Boolean);
+  stamps.forEach(el => {
+    const c = VOTE_CONF[kind];
+    el.style.color = c.color; el.style.borderColor = c.color; el.textContent = c.text;
+    el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  });
+  try{
+    const res = await fetch(`/api/leads/${id}/vote`, {
+      method: "POST", headers: {"content-type":"application/json"},
+      body: JSON.stringify({kind, voter})
+    });
+    const r = await res.json();
+    if (!res.ok || r.ok === false) throw new Error(r.error || "验证提交失败");
+    toast("已记录，感谢验证 🙏");
+    // 局部刷新：拉最新数据，只更新这一行 + 统计，不重建列表
+    refreshAfterVote(id, kind);
+  }catch(err){
+    stamps.forEach(el => el.classList.remove("go"));
+    toast(err.message || "提交失败，请重试");
+  }
+}
+
+/* 投票后的局部更新：不整块重绘，避免闪烁；印章播完再更新行 */
+async function refreshAfterVote(id, kind){
+  try{
+    const res = await fetch("/api/leads");
+    if (!res.ok) return;
+    const r = await res.json();
+    const fresh = (r.leads || []).find(l => l.id === id);
+    if (fresh){
+      const idx = leads.findIndex(l => l.id === id);
+      if (idx >= 0) leads[idx] = fresh;
+    }
+    renderStats(r.stats);
+    // 等印章播完再更新该行（1.7s > 印章 1.6s 动画），其余行不动
+    setTimeout(() => {
+      if (!fresh) return;
+      const oldEl = document.getElementById("row-" + id);
+      // 该行是否仍符合当前筛选（状态变化后可能被筛掉）
+      const stillMatches = (cat === "全部" || fresh.category === cat) && inCurrentFilter(fresh);
+      if (!stillMatches){
+        oldEl?.remove();
+        // 更新计数与空状态
+        updateCounts();
+        return;
+      }
+      if (oldEl) updateRow(fresh);
+      updateCounts();
+    }, 1500);
+  }catch(e){ /* 静默失败，下次加载会同步 */ }
+}
+
+/* 判断一条福利是否命中当前状态筛选 */
+function inCurrentFilter(l){
+  if (st === "全部") return true;
+  if (st === "soon"){ const d = daysLeft(l); return d !== null && d <= 7 && d >= 0; }
+  if (st === "nocard") return !l.needsCard;
+  return l.status === st;
+}
+
+/* 局部更新计数（列表条数、筛选计数）不重建行 */
+function updateCounts(){
+  const a = filtered();
+  const c = $("#count");
+  if (c) c.textContent = `共 ${a.length} 条`;
+  const statusEl = $("#statusList");
+  if (statusEl){
+    [...statusEl.children].forEach(btn => {
+      const k = (btn.getAttribute("onclick") || "").match(/'([^']+)'/)?.[1];
+      const n = statusCount(k);
+      const nEl = btn.querySelector(".n");
+      if (nEl) nEl.textContent = n;
+    });
+  }
+  const emptyEl = $("#empty");
+  if (emptyEl){
+    emptyEl.innerHTML = a.length ? "" :
+      '<div class="empty"><p>没有符合的福利</p><button class="btn ghost" onclick="resetFilter()">清除筛选</button> <button class="btn" onclick="openForm()">去投稿</button></div>';
+  }
+}
+
+function statusCount(k){
+  if (k === "全部") return leads.length;
+  return leads.filter(l => {
+    if (k === "soon"){ const d = daysLeft(l); return d !== null && d <= 7 && d >= 0; }
+    if (k === "nocard") return !l.needsCard;
+    return l.status === k;
+  }).length;
+}
+
+/* ---------- 详情抽屉 ---------- */
 function openDetail(id){
- const l=leads.find(x=>x.id===id);if(!l)return;
- const steps=(l.steps||"").split(/[；;\n]/).map(x=>x.trim()).filter(Boolean);
- $("#panel").innerHTML=`
-  <button class="ghost" onclick="closeDrawer()">← 返回</button>
-  <h2>${esc(l.title)}</h2><div>${badge(l)} ${l.needsCard?'<span class="badge tag">绑卡注意自动续费</span>':""}</div>
-  <p class="meta">免费内容：${esc(l.freeContent)}<br>资格：${esc(l.eligibility)}<br>截止：${esc(l.deadline||"未知")}<br>
-  ✅ ${l.feasibleCount} 可行 · ❌ ${l.invalidCount} 失效 · ⚠️ ${l.riskCount} 举报 · 投稿：${esc(l.submitter)}</p>
-  <p>${esc(l.notes)}</p>
-  <a href="${esc(l.sourceUrl)}" target="_blank" rel="noopener"><button class="btn" style="width:100%">去来源页 ↗（${esc(new URL(l.sourceUrl).hostname)}）</button></a>
-  <button class="ghost" style="width:100%;margin-top:8px" onclick="copySteps(${id},this)">复制步骤清单</button>
-  <h3>照着做（勾完回来投票）</h3><div class="bar"><i id="pbar" style="width:0"></i></div><p class="meta" id="ptext">0/${steps.length}</p>
-  ${steps.map((s,i)=>`<label class="step"><input type="checkbox" style="width:auto" onchange="tick(this,${steps.length})"><span>${esc(s)}</span></label>`).join("")}
-  <div class="votes">
-   <button class="ok" onclick="vote(${id},'feasible')">我试了，可行 ✓</button>
-   <button class="no" onclick="vote(${id},'invalid')">已失效/不行</button>
-   <button class="rk" onclick="vote(${id},'risk')">举报骗局</button></div>
-  <h3>验证留言（${l.comments.length}）</h3>
-  ${l.comments.map(c=>`<p class="meta"><b>${esc(c.nickname)}</b> ${esc(c.result)}：${esc(c.body)} <small>${esc(c.createdAt)}</small></p>`).join("")||'<p class="meta">还没有留言，来留第一句经验。</p>'}
-  <form onsubmit="return comment(event,${id})">
-   <input name="nickname" placeholder="昵称"><input name="body" required placeholder="一句话经验，如：学生认证秒过，已到账" style="margin-top:8px">
-   <button class="btn" style="width:100%;margin-top:8px">发表验证留言</button></form>`;
- $("#drawer").classList.add("open");
+  const l = leads.find(x => x.id === id);
+  if (!l) return;
+  const steps = (l.steps || "").split(/[；;\n]/).map(x => x.trim()).filter(Boolean);
+  let host = "";
+  try{ host = new URL(l.sourceUrl).hostname; }catch{}
+  $("#panel").innerHTML = `
+    <div class="panel-head">
+      <button class="icon-btn" onclick="closeDrawer()" aria-label="返回">←</button>
+      <h2>${esc(l.title)}</h2>
+    </div>
+    <div class="panel-body">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${badge(l)}${l.needsCard?'<span class="badge tag">绑卡注意续费</span>':""}</div>
+      <dl class="kv">
+        <dt>免费内容</dt><dd>${esc(l.freeContent || "—")}</dd>
+        <dt>资格</dt><dd>${esc(l.eligibility || "待补充")}</dd>
+        <dt>截止</dt><dd>${esc(l.deadline || "未知")}</dd>
+        <dt>来源</dt><dd><a href="${esc(l.sourceUrl)}" target="_blank" rel="noopener">${esc(host || l.sourceUrl)} ↗</a></dd>
+        <dt>投稿者</dt><dd>${esc(l.submitter || "匿名")}</dd>
+      </dl>
+      ${l.notes ? `<p style="margin:0 0 12px;font-size:13px;color:var(--ink-2)">${esc(l.notes)}</p>` : ""}
+      <div class="votes">
+        <button class="ok" onclick="vote(${id},'feasible')">我试了，可行 ✓</button>
+        <button class="no" onclick="vote(${id},'invalid')">已失效 / 不行</button>
+        <button class="rk" onclick="vote(${id},'risk')">举报骗局</button>
+      </div>
+      <div class="stamp" id="stamp-drawer-${id}"></div>
+      <button class="btn ghost block" style="margin-top:10px" onclick="copySteps(${id},this)">复制步骤清单</button>
+
+      <h3>照着做（勾完回来投票）</h3>
+      <div class="bar"><i id="pbar" style="width:0"></i></div>
+      <p class="progress-text" id="ptext">0 / ${steps.length}</p>
+      ${steps.map(s => `<label class="step"><input type="checkbox" onchange="tick(this,${steps.length})"><span>${esc(s)}</span></label>`).join("") || '<p class="progress-text">这条福利还没有步骤说明。</p>'}
+
+      <h3>验证留言（${l.comments.length}）</h3>
+      ${l.comments.map(c => `<div class="comment"><b>${esc(c.nickname)}</b>${c.result ? ` · ${esc(c.result)}` : ""}：${esc(c.body)}<small>${esc(c.createdAt || "")}</small></div>`).join("") || '<p class="progress-text">还没有留言，来留第一句经验。</p>'}
+      <form onsubmit="return comment(event,${id})" style="margin-top:12px">
+        <input name="nickname" placeholder="昵称（可选）">
+        <textarea name="body" rows="2" required placeholder="一句话经验，如：学生认证秒过，已到账"></textarea>
+        <button class="btn block">发表验证留言</button>
+      </form>
+    </div>`;
+  $("#drawer").classList.add("open");
 }
-function tick(el,total){el.closest(".step").classList.toggle("done",el.checked);
- const done=document.querySelectorAll(".step input:checked").length;
- $("#pbar").style.width=(total?done/total*100:0)+"%";$("#ptext").textContent=`${done}/${total}`;
- if(done===total&&total)toast("🎉 全部做完！回来点「我试了，可行」帮后来人");}
-function closeDrawer(){$("#drawer").classList.remove("open")}
-async function copySteps(id,btn){const l=leads.find(x=>x.id===id);
- await navigator.clipboard.writeText(l.title+"\n"+l.steps+"\n"+l.sourceUrl);btn.textContent="已复制 ✓";setTimeout(()=>btn.textContent="复制步骤清单",1500)}
-async function comment(e,id){e.preventDefault();const f=new FormData(e.target);
- const r=await fetch(`/api/leads/${id}/comments`,{method:"POST",headers:{"content-type":"application/json"},
- body:JSON.stringify({nickname:f.get("nickname"),body:f.get("body")})}).then(r=>r.json());
- if(!r.ok)return toast(r.error),false;toast("留言成功");await load();openDetail(id);return false}
-function openForm(){$("#formModal").classList.add("open")}function closeForm(){$("#formModal").classList.remove("open")}
-$("#form").onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));
- const r=await fetch("/api/leads",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
- if(!r.ok){$("#ferr").textContent=r.error;return}
- closeForm();cat=st="全部";$("#q").value="";await load();
- const el=$("#card-"+r.id);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash")}
- toast("投稿成功，已上墙 🎟️")};
-let sIdx=0;
-function openSearch(){$("#searchModal").classList.add("open");$("#sq").value="";sRender("");setTimeout(()=>$("#sq").focus(),50)}
-function closeSearch(){$("#searchModal").classList.remove("open")}
-function sRender(q){const a=leads.filter(l=>!q||(l.title+l.category+l.freeContent).toLowerCase().includes(q.toLowerCase())).slice(0,10);sIdx=0;
- $("#sres").innerHTML=(q?"":'<p class="meta">热门/最新路子</p>')+a.map((l,i)=>{
-  const t=q?esc(l.title).replace(new RegExp("("+q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig"),"<mark>$1</mark>"):esc(l.title);
-  return `<div class="step" data-i="${i}" style="cursor:pointer;animation:rise .3s both;animation-delay:${i*40}ms" onclick="closeSearch();openDetail(${l.id})"><span>${t}<br><small class="meta">${esc(l.category)} · ✅${l.feasibleCount}</small></span>${badge(l)}</div>`}).join("")||'<p class="meta">没搜到，换个词试试。</p>';
- $("#sres").dataset.ids=a.map(l=>l.id).join(",")}
-$("#sq").oninput=e=>sRender(e.target.value.trim());
-document.addEventListener("keydown",e=>{
- if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openSearch()}
- if(e.key==="Escape"){closeSearch();closeForm();closeDrawer()}
- if($("#searchModal").classList.contains("open")){
-  const ids=($("#sres").dataset.ids||"").split(",").filter(Boolean);
-  if(e.key==="ArrowDown"){e.preventDefault();sIdx=Math.min(sIdx+1,ids.length-1)}
-  if(e.key==="ArrowUp"){e.preventDefault();sIdx=Math.max(sIdx-1,0)}
-  if(e.key==="Enter"&&ids[sIdx]){closeSearch();openDetail(+ids[sIdx])}
-  document.querySelectorAll("#sres .step").forEach((el,i)=>el.style.outline=i===sIdx?"2px solid #111":"");
- }});
-$("#q").oninput=render;$("#sort").onchange=render;
+function closeDrawer(){ $("#drawer").classList.remove("open"); }
+function tick(el, total){
+  el.closest(".step").classList.toggle("done", el.checked);
+  const done = document.querySelectorAll(".step input:checked").length;
+  $("#pbar").style.width = (total ? done / total * 100 : 0) + "%";
+  $("#ptext").textContent = `${done} / ${total}`;
+  if (done === total && total) toast("🎉 全部做完！回来点「可行」帮后来人");
+}
+async function copySteps(id, btn){
+  const l = leads.find(x => x.id === id);
+  try{
+    await navigator.clipboard.writeText(`${l.title}\n${l.steps || ""}\n${l.sourceUrl}`);
+    btn.textContent = "已复制 ✓";
+    setTimeout(() => btn.textContent = "复制步骤清单", 1500);
+  }catch{ toast("复制失败，请手动选择复制"); }
+}
+async function comment(e, id){
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const r = await fetch(`/api/leads/${id}/comments`, {
+    method: "POST", headers: {"content-type":"application/json"},
+    body: JSON.stringify({nickname: f.get("nickname"), body: f.get("body")})
+  }).then(r => r.json());
+  if (!r.ok) return toast(r.error || "留言失败"), false;
+  toast("留言成功");
+  await load();
+  openDetail(id);
+  return false;
+}
+
+/* ---------- 投稿 ---------- */
+function openForm(){
+  $("#formModal").classList.add("open");
+  setTimeout(() => $("#form input[name=title]").focus(), 40);
+}
+function closeForm(){ $("#formModal").classList.remove("open"); }
+$("#form").onsubmit = async e => {
+  e.preventDefault();
+  const b = Object.fromEntries(new FormData(e.target));
+  const r = await fetch("/api/leads", {
+    method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify(b)
+  }).then(r => r.json());
+  if (!r.ok){ $("#ferr").textContent = r.error || "提交失败"; return; }
+  closeForm();
+  resetFilter();
+  await load();
+  const el = $("#row-" + r.id);
+  if (el){ el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.add("row-flash"); setTimeout(() => el.classList.remove("row-flash"), 1800); }
+  toast("投稿成功，已上墙 🎟️");
+};
+
+/* ---------- 搜索 ⌘K ---------- */
+let sIdx = 0;
+function openSearch(){
+  $("#searchModal").classList.add("open");
+  $("#sq").value = ""; sRender(""); setTimeout(() => $("#sq").focus(), 50);
+}
+function closeSearch(){ $("#searchModal").classList.remove("open"); }
+function sRender(q){
+  const list = leads.filter(l => !q || (l.title + l.category + l.freeContent).toLowerCase().includes(q.toLowerCase())).slice(0, 10);
+  sIdx = 0;
+  $("#sres").innerHTML = (q ? "" : '<p style="font-size:12px;color:var(--muted);margin:0 0 4px">全部福利</p>') +
+    (list.map((l, i) => {
+      const t = q ? esc(l.title).replace(new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>") : esc(l.title);
+      return `<div class="sres-item" data-i="${i}" onclick="closeSearch();openDetail(${l.id})">
+        <span><span class="t">${t}</span><br><span class="s">${esc(l.category)} · ✅ ${l.feasibleCount}</span></span>${badge(l)}
+      </div>`;
+    }).join("") || '<p style="font-size:13px;color:var(--muted)">没搜到，换个词试试。</p>');
+  $("#sres").dataset.ids = list.map(l => l.id).join(",");
+}
+$("#sq").oninput = e => sRender(e.target.value.trim());
+
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); openSearch(); }
+  if (e.key === "Escape"){ closeSearch(); closeForm(); closeDrawer(); }
+  if ($("#searchModal").classList.contains("open")){
+    const ids = ($("#sres").dataset.ids || "").split(",").filter(Boolean);
+    if (e.key === "ArrowDown"){ e.preventDefault(); sIdx = Math.min(sIdx + 1, ids.length - 1); }
+    if (e.key === "ArrowUp"){ e.preventDefault(); sIdx = Math.max(sIdx - 1, 0); }
+    if (e.key === "Enter" && ids[sIdx]){ closeSearch(); openDetail(+ids[sIdx]); }
+    document.querySelectorAll("#sres .sres-item").forEach((el, i) => el.classList.toggle("sel", i === sIdx));
+  }
+});
+
+/* 顶栏输入 = 实时筛选列表（PC 上最常用路径） */
+let qTimer;
+$("#q").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(render, 120); };
+$("#sort").onchange = render;
+
 load();
-</script></body></html>
+</script>
+</body>
+</html>

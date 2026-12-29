@@ -1,0 +1,3 @@
+/** The face and the dormant LEDs share a pitch, pixel footprint and cell origin. */
+declare const grid = "\nconst float DIODE_RADIUS = .342;\nconst float DIODE_AA = .68;\nconst float LENS_TILT = .12;\nconst float LENS_GAIN = .23;\nconst float LENS_POWER = 15.;\nuniform vec3 uGrid;\n\nvec2 withinCell() {\n  return fract(p / uGrid.x + .5) - .5;\n}\n\nfloat disk(float r, float radius) {\n  float w = DIODE_AA * uGrid.y;\n  return 1. - smoothstep(radius - w, radius + w, r);\n}\n\nfloat lens(vec2 uv) {\n  vec2 highlight = uv + LENS_TILT;\n  return 1. + LENS_GAIN * exp(-LENS_POWER * dot(highlight, highlight));\n}\n";
+export { grid };
