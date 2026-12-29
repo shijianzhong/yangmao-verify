@@ -49,6 +49,23 @@ const json = (data, status=200) => new Response(JSON.stringify(data),
 const err = (msg, status=400) => json({ok:false,error:msg}, status);
 const s = (v,max=2000) => String(v??"").trim().slice(0,max);
 
+/* 频率限制（isolate 内计数，尽力而为；防刷票主要靠服务端 voter 身份） */
+const hits = new Map();
+function rateLimited(req, bucket, max, windowMs){
+  const ip = req.headers.get("cf-connecting-ip") || "unknown";
+  const key = bucket + ":" + ip, now = Date.now();
+  const arr = (hits.get(key) || []).filter(ts => now - ts < windowMs);
+  if(arr.length >= max) return true;
+  arr.push(now); hits.set(key, arr);
+  if(hits.size > 5000) hits.clear();
+  return false;
+}
+async function serverVoter(req){
+  const ip = req.headers.get("cf-connecting-ip") || "";
+  const ua = req.headers.get("user-agent") || "";
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip + "|" + ua));
+  return "s" + [...new Uint8Array(buf)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
+}
 function statusOf(l){
   if(l.riskCount>=2 || (l.invalidCount>=3 && l.invalidCount>l.feasibleCount)) return "risk";
   if(l.feasibleCount>=3) return "verified";
@@ -64,7 +81,7 @@ async function listLeads(db){
       SUM(CASE WHEN v.kind='risk'     THEN 1 ELSE 0 END) AS riskCount,
       MAX(v.created_at) AS lastVerifiedAt
     FROM leads l LEFT JOIN votes v ON v.lead_id=l.id
-    GROUP BY l.id ORDER BY l.id DESC`).all();
+    GROUP BY l.id ORDER BY l.id DESC LIMIT 200`).all();
   const {results:comments} = await db.prepare(
     `SELECT * FROM comments ORDER BY id DESC LIMIT 500`).all();
   const byLead = {};
@@ -173,6 +190,7 @@ ${urls.map(u => `  <url><loc>${esc(u.loc)}</loc><lastmod>${u.lastmod}</lastmod><
       if(p==="/api/leads" && req.method==="GET") return json(await listLeads(db));
 
       if(p==="/api/leads" && req.method==="POST"){
+        if(rateLimited(req, "post", 5, 3600e3)) return err("投稿太频繁，请稍后再试", 429);
         const b = await req.json().catch(()=>null);
         if(!b) return err("请求体不是 JSON");
         const bad = validateLead(b); if(bad) return err(bad);
@@ -194,14 +212,16 @@ ${urls.map(u => `  <url><loc>${esc(u.loc)}</loc><lastmod>${u.lastmod}</lastmod><
         const exists = await db.prepare("SELECT id FROM leads WHERE id=?").bind(id).first();
         if(!exists) return err("路子不存在",404);
         if(m[2]==="vote"){
+          if(rateLimited(req, "vote", 60, 3600e3)) return err("投票太频繁，请稍后再试", 429);
           const kind=s(b.kind,10);
           if(!["feasible","invalid","risk"].includes(kind)) return err("投票类型不合法");
-          const voter=s(b.voter,80)||"anon";
+          const voter = await serverVoter(req); // 服务端身份，清缓存/改参数刷不了票
           await db.prepare(`INSERT INTO votes(lead_id,voter,kind) VALUES(?,?,?)
             ON CONFLICT(lead_id,voter) DO UPDATE SET kind=excluded.kind, created_at=datetime('now')`)
             .bind(id,voter,kind).run();
           return json({ok:true});
         }else{
+          if(rateLimited(req, "comment", 20, 3600e3)) return err("留言太频繁，请稍后再试", 429);
           const body=s(b.body,500);
           if(!body) return err("留言不能为空");
           if(SCAM.test(body)) return err("留言含敏感索要内容，已拦截");

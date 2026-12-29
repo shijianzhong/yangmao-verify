@@ -19,7 +19,7 @@
 <header class="topbar">
   <div class="topbar-in">
     <a class="brand" href="/" aria-label="AI 福利社">
-      <canvas class="brand-logo" id="bloubLogo" width="52" height="52" data-size="26" aria-hidden="true"></canvas>
+      <img class="brand-logo" src="/brand/bloub-dark.png" alt="" width="26" height="26">
       <span>AI 福利社</span>
     </a>
     <div class="top-search">
@@ -138,43 +138,6 @@
 
 <div class="toast-deck" id="toastDeck" aria-live="polite"><div class="toast-stack" id="toastStack"></div></div>
 
-<script type="module">
-/* 顶栏 Bloub 动态头像（plush 毛绒材质 + 眼睛跟随鼠标） */
-(async () => {
-  const canvas = document.getElementById("bloubLogo");
-  if (!canvas) return;
-  try {
-    const { mountAvatar } = await import("/vendor/bloub/player/index.js");
-    mountAvatar(canvas, {
-      shape: "ghost",
-      material: "plush",
-      expression: "natural",
-      state: "idle",
-      color: "ink",
-      size: 26,
-      theme: "light",
-      follow: true,
-      onRenderStatus: (status) => {
-        // WebGL 不可用时回退到静态 logo
-        if (status === "unavailable") {
-          const img = new Image();
-          img.src = "/brand/bloub-dark.png";
-          img.alt = "AI 福利社";
-          img.className = "brand-logo";
-          canvas.replaceWith(img);
-        }
-      }
-    });
-  } catch (err) {
-    // 任何加载失败都降级为静态图
-    const img = new Image();
-    img.src = "/brand/bloub-dark.png";
-    img.alt = "AI 福利社";
-    img.className = "brand-logo";
-    canvas.replaceWith(img);
-  }
-})();
-</script>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -329,7 +292,7 @@ function render(){
   const parts = [];
   if (cat !== "全部") parts.push(cat);
   if (st !== "全部") parts.push(STS.find(x => x[0] === st)?.[1] || st);
-  if ($("#q").value.trim()) parts.push(`搜索「${$("#q").value.trim()}」`);
+  if ($("#q").value.trim()) parts.push(`搜索「${esc($("#q").value.trim())}」`);
   $("#activeFilter").innerHTML = parts.length
     ? `${parts.join(" · ")} <button class="link-btn" onclick="resetFilter()">清除</button>`
     : "";

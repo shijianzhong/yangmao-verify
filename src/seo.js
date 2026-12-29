@@ -1,6 +1,7 @@
 // 服务端渲染模块：给首页与 /lead/:id 输出可被爬虫抓取的 HTML
 // 内容与前端保持一致，只做 SEO/GEO 需要的最小化输出
 
+const safeJson = o => JSON.stringify(o).replace(/</g, "\\u003c");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SITE = "AI 福利社";
 const SITE_DESC = "收集免费 AI 工具、会员、额度与限时福利，社区投票验证是否可行。看清条件与风险再上车。";
@@ -17,21 +18,8 @@ function jsonLd(leads, origin = ""){
     "name": l.title,
     "url": `${origin}/lead/${l.id}`,
     "description": (l.freeContent || "").slice(0, 160),
-    "item": {
-      "@type": "Product",
-      "name": l.title,
-      "description": (l.freeContent || "").slice(0, 300),
-      "category": l.category,
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "CNY",
-        "availability": l.status === "risk" ? "https://schema.org/Discontinued" : "https://schema.org/InStock",
-        "url": l.sourceUrl || ""
-      }
-    }
   }));
-  return JSON.stringify({
+  return safeJson({
     "@context": "https://schema.org",
     "@type": "ItemList",
     "name": `${SITE} · 免费 AI 福利列表`,
@@ -41,30 +29,15 @@ function jsonLd(leads, origin = ""){
   });
 }
 
-/* 单条福利的 JSON-LD */
+/* 单条福利的 JSON-LD（只陈述事实，不编评分/价格） */
 function leadJsonLd(l, origin = ""){
-  return JSON.stringify({
+  return safeJson({
     "@context": "https://schema.org",
-    "@type": "Product",
-    "name": l.title,
+    "@type": "Article",
+    "headline": l.title,
     "description": l.freeContent || l.notes || SITE_DESC,
-    "category": l.category,
+    "articleSection": l.category,
     "url": `${origin}/lead/${l.id}`,
-    "brand": { "@type": "Brand", "name": l.category },
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "CNY",
-      "url": l.sourceUrl || "",
-      "availability": l.status === "risk" ? "https://schema.org/Discontinued" : "https://schema.org/InStock"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": l.feasibleCount,
-      "reviewCount": l.feasibleCount + l.invalidCount + l.riskCount,
-      "bestRating": Math.max(l.feasibleCount, 1),
-      "worstRating": 0
-    },
     "dateModified": l.lastVerifiedAt || l.createdAt || undefined
   });
 }

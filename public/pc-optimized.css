@@ -218,3 +218,24 @@ mark{background:#ffe58a;padding:0 1px;border-radius:3px}
 .faq summary::before{content:"+";color:var(--muted-2);font-weight:700;width:12px}
 .faq details[open] summary::before{content:"−"}
 .faq details p{margin:8px 0 0 18px;font-size:13px;line-height:1.65;color:var(--muted)}
+/* ---------- 暗色模式 ---------- */
+@media (prefers-color-scheme: dark){
+  :root{
+    --ink:#e8eaed; --ink-2:#c3c9d1; --muted:#9aa3ad; --muted-2:#7d868f;
+    --bg:#121417; --surface:#1a1d21; --line:#2a2e34; --line-2:#23272c;
+    --accent:#3fae72; --accent-hover:#35965f; --accent-soft:#173325;
+    --ok:#4cc38a; --ok-soft:#14301f; --danger:#ff8a80; --danger-soft:#3a1d1a; --warn:#e3b341; --warn-soft:#33290f;
+    --shadow-card:0 1px 2px rgba(0,0,0,.3); --shadow-hover:0 8px 24px rgba(0,0,0,.45);
+  }
+  .topbar{background:rgba(18,20,23,.92)}
+  .btn.ghost,.chip,.toolbar select,.votes button,.panel,.panel-head,.icon-btn,.box,.box-head,
+  .field input,.field select,.field textarea,.panel form input,.panel form textarea,.step,
+  .top-search kbd,.badge.cd{background:var(--surface);color:var(--ink)}
+  .top-search input{background:var(--bg);color:var(--ink)}
+  .top-search:focus-within input{background:var(--surface)}
+  .b-pending{background:#262b31}
+  .skel{background:linear-gradient(90deg,#23272c 25%,#1a1d21 37%,#23272c 63%);background-size:400% 100%}
+  .bar{background:#262b31}
+  mark{background:#6b5a12;color:#ffe58a}
+  .stamp{background:rgba(26,29,33,.94)}
+}
